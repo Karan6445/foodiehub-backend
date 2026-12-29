@@ -188,13 +188,10 @@ const verifyRazorpayPayment = asyncHandler(async (req, res) => {
 });
 
 const testCompleteRazorpayPayment = asyncHandler(async (req, res) => {
-  if (
-    env.nodeEnv === 'production' ||
-    !env.razorpayKeyId.startsWith('rzp_test_')
-  ) {
+  if (!env.razorpayKeyId.startsWith('rzp_test_')) {
     throw new ApiError(
       403,
-      'Test payment simulation is only available with Razorpay Test Mode keys.'
+      'Test payment simulation is only available with Razorpay Test Mode keys (rzp_test_...).'
     );
   }
 

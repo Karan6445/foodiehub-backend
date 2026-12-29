@@ -4,11 +4,13 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const env = require('./config/env');
+const connectDB = require('./config/db');
 const apiRoutes = require('./routes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(
   cors({
@@ -32,7 +34,6 @@ const limiter = rateLimit({
   },
 });
 
-app.use('/api/v1', limiter, apiRoutes);
 app.get('/', (_req, res) => {
   res.json({
     success: true,
@@ -40,6 +41,19 @@ app.get('/', (_req, res) => {
     health: '/api/v1/health',
   });
 });
+
+// Ensure MongoDB connection is established (essential for Vercel serverless cold starts)
+app.use('/api/v1', async (req, _res, next) => {
+  if (req.path === '/health') return next();
+  try {
+    await connectDB();
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.use('/api/v1', limiter, apiRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
